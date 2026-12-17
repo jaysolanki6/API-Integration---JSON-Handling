@@ -37,15 +37,18 @@ String statusMeaning(int code) {
 }
 
 void main() {
-  print('========== API REQUEST LOG ==========');
+  print('====================================');
+  print('           API REQUEST LOG');
+  print('====================================');
 
   for (var api in apiCalls) {
-    print('-------------------------------------');
-    print('Method: ${api['method']}');
-    print('URL: ${api['url']}');
-    print('Status Code: ${api['statusCode']}');
-    print('Meaning: ${statusMeaning(api['statusCode'])}');
+    print('\n------------------------------------');
+
+    print('Method      : ${api['method']}');
+    print('URL         : ${api['url']}');
+    print('Status Code : ${api['statusCode']}');
+    print('Meaning     : ${statusMeaning(api['statusCode'])}');
   }
 
-  print('=====================================');
+  print('\n====================================');
 }
