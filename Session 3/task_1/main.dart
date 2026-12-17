@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import 'api_fact_sheet.dart' show apiCalls, statusMeaning;
+import 'product_api.dart';
 
 void main() {
   runApp(const MyApp());
@@ -11,96 +11,111 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'API Request Log',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        useMaterial3: true,
-      ),
-      home: const ApiRequestLog(),
+      home: HomeScreen(),
     );
   }
 }
 
-class ApiRequestLog extends StatelessWidget {
-  const ApiRequestLog({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int taps = 0;
+  int? fetchedTime;
+  bool isLoading = false;
+
+  void incrementCounter() {
+    setState(() {
+      taps++;
+    });
+  }
+
+  Future<void> loadProducts() async {
+    setState(() {
+      isLoading = true;
+    });
+
+    Stopwatch stopwatch = Stopwatch()..start();
+
+    try {
+      await fetchAndPrintProducts();
+
+      stopwatch.stop();
+
+      if (!mounted) return;
+
+      setState(() {
+        fetchedTime = stopwatch.elapsedMilliseconds;
+        isLoading = false;
+      });
+    } catch (e) {
+      stopwatch.stop();
+
+      if (!mounted) return;
+
+      setState(() {
+        fetchedTime = stopwatch.elapsedMilliseconds;
+        isLoading = false;
+      });
+
+      debugPrint('Error: $e');
+    }
+  }
+
+  Future<void> loadPage(int limit, int skip) async {
+    try {
+      await fetchProductsPage(limit: limit, skip: skip);
+    } catch (e) {
+      debugPrint('Error: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('API Request Log'),
+        title: const Text('Product API'),
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: apiCalls.length,
-        itemBuilder: (context, index) {
-          final api = apiCalls[index];
-
-          final method = api['method'];
-          final url = api['url'];
-          final code = api['statusCode'];
-
-          final meaning = statusMeaning(code);
-
-          final chipColor = code >= 200 && code < 300
-              ? Colors.green
-              : code >= 400 && code < 500
-                  ? Colors.orange
-                  : Colors.grey;
-
-          return Card(
-            elevation: 4,
-            margin: const EdgeInsets.only(bottom: 16),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        method,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Chip(
-                        label: Text(
-                          '$code - $meaning',
-                          style: const TextStyle(
-                            color: Colors.white,
-                          ),
-                        ),
-                        backgroundColor: chipColor,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Request URL:',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    url,
-                    style: const TextStyle(
-                      color: Colors.blue,
-                    ),
-                  ),
-                ],
-              ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: incrementCounter,
+              child: Text('Taps: $taps'),
             ),
-          );
-        },
+            const SizedBox(height: 15),
+            ElevatedButton(
+              onPressed: isLoading ? null : loadProducts,
+              child: const Text('Load products'),
+            ),
+            const SizedBox(height: 15),
+            Text(
+              fetchedTime == null
+                  ? 'Fetched in N ms'
+                  : 'Fetched in $fetchedTime ms',
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () => loadPage(5, 0),
+              child: const Text('Page 1'),
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton(
+              onPressed: () => loadPage(5, 10),
+              child: const Text('Page 3'),
+            ),
+            if (isLoading) const CircularProgressIndicator(),
+          ],
+        ),
       ),
     );
   }
