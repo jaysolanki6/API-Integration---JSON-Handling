@@ -1,0 +1,166 @@
+
+import 'package:flutter/material.dart';
+import '../product.dart';
+import '../product_api.dart';
+import '../api_client.dart';
+
+class ProductListScreen extends StatefulWidget {
+  const ProductListScreen({super.key});
+
+  @override
+  State<ProductListScreen> createState() => _ProductListScreenState();
+}
+
+class _ProductListScreenState extends State<ProductListScreen> {
+  List<Product> products = [];
+
+  bool isLoading = true;
+  String? errorMessage;
+  String searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    loadProducts();
+  }
+
+  Future<void> loadProducts() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      List<Product> result;
+
+      if (searchQuery.isEmpty) {
+        result = await fetchProducts();
+      } else {
+        result = await searchProducts(searchQuery);
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        products = result.take(20).toList();
+        isLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.message;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = 'Something went wrong. Please try again.';
+        isLoading = false;
+      });
+    }
+  }
+
+  Future<void> performSearch(String query) async {
+    searchQuery = query.trim();
+    await loadProducts();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Product Catalogue'),
+        backgroundColor: Colors.blue,
+        foregroundColor: Colors.white,
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Search products...',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: performSearch,
+            ),
+          ),
+          Expanded(
+            child: isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(),
+                  )
+                : errorMessage != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: Colors.red,
+                                size: 70,
+                              ),
+                              const SizedBox(height: 15),
+                              Text(
+                                errorMessage!,
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 20),
+                              ElevatedButton(
+                                onPressed: loadProducts,
+                                child: const Text('Try again'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : products.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No products found for "$searchQuery"',
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: products.length,
+                            itemBuilder: (context, index) {
+                              final product = products[index];
+
+                              return Card(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                child: ListTile(
+                                  leading: Image.network(
+                                    product.thumbnail,
+                                    width: 55,
+                                    height: 55,
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (context, error, stackTrace) {
+                                      return const Icon(
+                                        Icons.image_not_supported,
+                                      );
+                                    },
+                                  ),
+                                  title: Text(product.title),
+                                  subtitle: Text(
+                                    '₹${(product.price * 83).toStringAsFixed(2)}\n'
+                                    'Category: ${product.category}',
+                                  ),
+                                  isThreeLine: true,
+                                ),
+                              );
+                            },
+                          ),
+          ),
+        ],
+      ),
+    );
+  }
+}
