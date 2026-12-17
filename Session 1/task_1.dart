@@ -1,43 +1,51 @@
 
-void main() {
-  Map<String, dynamic> apiFactSheet = {
-    'request': {
-      'method': 'GET',
-      'fullUrl': 'https://dummyjson.com/products/1',
-      'host': 'dummyjson.com',
-      'path': '/products/1',
-    },
-    'response': {
-      'statusCode': 200,
-      'contentType': 'application/json',
-      'id': 1,
-      'title': 'Essence Mascara Lash Princess',
-      'price': 9.99,
-      'category': 'beauty',
-    }
-  };
+List<Map<String, dynamic>> apiCalls = [
+  {
+    'method': 'GET',
+    'url': 'https://dummyjson.com/products/1',
+    'statusCode': 200,
+  },
+  {
+    'method': 'GET',
+    'url': 'https://dummyjson.com/products/99999',
+    'statusCode': 404,
+  },
+  {
+    'method': 'GET',
+    'url': 'https://dummyjson.com/http/401',
+    'statusCode': 401,
+  },
+];
 
-  void printRow(String key, dynamic value) {
-    print('${key.padRight(16)} : $value');
+String statusMeaning(int code) {
+  switch (code) {
+    case 200:
+      return 'OK - Success';
+
+    case 401:
+      return 'Unauthorized';
+
+    case 404:
+      return 'Not Found';
+
+    case 500:
+      return 'Internal Server Error';
+
+    default:
+      return 'Unknown Status';
+  }
+}
+
+void main() {
+  print('========== API REQUEST LOG ==========');
+
+  for (var api in apiCalls) {
+    print('-------------------------------------');
+    print('Method: ${api['method']}');
+    print('URL: ${api['url']}');
+    print('Status Code: ${api['statusCode']}');
+    print('Meaning: ${statusMeaning(api['statusCode'])}');
   }
 
-  print('========================================');
-  print('             API FACT SHEET');
-  print('========================================');
-
-  print('\nREQUEST DETAILS');
-  print('----------------------------------------');
-
-  apiFactSheet['request'].forEach((key, value) {
-    printRow(key, value);
-  });
-
-  print('\nRESPONSE DETAILS');
-  print('----------------------------------------');
-
-  apiFactSheet['response'].forEach((key, value) {
-    printRow(key, value);
-  });
-
-  print('========================================');
+  print('=====================================');
 }
